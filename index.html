@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Celine's Garden 🐰</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    width: 100%; height: 100%;
+    overflow: hidden;
+    touch-action: manipulation;
+    font-family: 'Baloo 2', 'Nunito', sans-serif;
+    user-select: none; -webkit-user-select: none;
+  }
+  body {
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    transition: background 0.6s ease;
+  }
+  .bg0 { background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%); }
+  .bg1 { background: linear-gradient(135deg, #a1c4fd 0%, #c2e9fb 100%); }
+  .bg2 { background: linear-gradient(135deg, #fbc2eb 0%, #a6c1ee 100%); }
+  .bg3 { background: linear-gradient(135deg, #d4fc79 0%, #96e6a1 100%); }
+  .bg4 { background: linear-gradient(135deg, #fdcbf1 0%, #e6dee9 100%); }
+  .bg5 { background: linear-gradient(135deg, #f6d365 0%, #fda085 100%); }
+
+  /* Floating decorations */
+  .deco {
+    position: fixed; opacity: 0.12; pointer-events: none;
+    animation: floatDeco 5s ease-in-out infinite;
+  }
+
+  /* START SCREEN */
+  #startScreen {
+    text-align: center;
+    animation: fadeIn 0.8s ease-out;
+  }
+  #startScreen .bunny { font-size: 5rem; animation: bounceIn 1s ease-out; }
+  #startScreen h1 {
+    font-size: clamp(2rem, 7vw, 3.5rem);
+    color: #5a3e7a; font-weight: 800;
+    text-shadow: 2px 2px 0 rgba(255,255,255,0.5);
+    margin: 0.3rem 0;
+  }
+  #startScreen p {
+    font-size: clamp(1rem, 3.5vw, 1.4rem);
+    color: #7a5a9a; font-weight: 600; margin-bottom: 1.5rem;
+  }
+  #startBtn {
+    background: linear-gradient(135deg, #ff6b9d, #c44dff);
+    color: white; border: none; border-radius: 24px;
+    padding: 1rem 3rem;
+    font-size: clamp(1.3rem, 4vw, 1.8rem);
+    font-weight: 800; font-family: inherit;
+    cursor: pointer;
+    box-shadow: 0 8px 24px rgba(196, 77, 255, 0.35);
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  /* GAME SCREEN */
+  #gameScreen { display: none; flex-direction: column; align-items: center; width: 100%; height: 100%; }
+
+  /* Score bar */
+  .score-bar {
+    display: flex; align-items: center; gap: 0.4rem;
+    background: rgba(255,255,255,0.6);
+    border-radius: 20px; padding: 0.3rem 1rem;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.06);
+    border: 3px solid rgba(255,255,255,0.8);
+    margin: 0.6rem 0;
+  }
+  .score-bar .star { font-size: 1.4rem; }
+  .score-bar .num {
+    font-size: clamp(1.3rem, 4vw, 2rem);
+    font-weight: 800; color: #5a3e7a;
+  }
+
+  /* Grid */
+  .grid-wrap {
+    position: relative;
+    display: grid; gap: 2px;
+    background: rgba(255,255,255,0.35);
+    border-radius: 18px; padding: 5px;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.08), inset 0 1px 0 rgba(255,255,255,0.6);
+    border: 3px solid rgba(255,255,255,0.6);
+  }
+  .cell {
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    transition: background 0.3s;
+  }
+  .cell .player {
+    display: inline-block;
+    filter: drop-shadow(0 3px 6px rgba(0,0,0,0.15));
+    line-height: 1;
+    animation: idle 1.5s ease-in-out infinite;
+  }
+  .cell .player.hop { animation: hop 0.15s ease-out; }
+  .cell .item {
+    display: inline-block;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.12));
+    line-height: 1;
+    animation: itemBob 1.2s ease-in-out infinite;
+  }
+
+  /* Touch Controls */
+  .controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    grid-template-rows: 1fr 1fr;
+    gap: 6px;
+    margin-top: auto;
+    margin-bottom: max(1rem, env(safe-area-inset-bottom, 1rem));
+    padding: 0 1rem;
+  }
+  .ctrl-btn {
+    width: clamp(56px, 16vw, 80px);
+    height: clamp(56px, 16vw, 80px);
+    border-radius: 18px;
+    border: 3px solid rgba(255,255,255,0.8);
+    background: rgba(255,255,255,0.55);
+    backdrop-filter: blur(4px);
+    display: flex; align-items: center; justify-content: center;
+    font-size: clamp(1.6rem, 5vw, 2.4rem);
+    color: #7a5a9a;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    transition: transform 0.1s, background 0.1s;
+    -webkit-touch-callout: none;
+  }
+  .ctrl-btn:active, .ctrl-btn.pressed {
+    transform: scale(0.9);
+    background: rgba(255,255,255,0.85);
+  }
+  .ctrl-spacer { visibility: hidden; }
+
+  /* Celebration overlay */
+  .celebration {
+    position: fixed; top:0; left:0; right:0; bottom:0;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(255,255,255,0.3);
+    z-index: 100; pointer-events: none;
+    animation: fadeIn 0.3s ease-out;
+  }
+  .celebration .yay {
+    font-size: clamp(3rem, 12vw, 6rem);
+    animation: celebratePop 1.2s ease-out;
+    text-shadow: 0 4px 20px rgba(0,0,0,0.1);
+  }
+  .confetti-piece {
+    position: absolute; font-size: 1.8rem;
+    animation: confetti 1.2s ease-out forwards;
+  }
+
+  /* Particle burst */
+  .particle {
+    position: absolute; pointer-events: none;
+    font-size: 1.3rem; z-index: 10;
+    animation: particleFly 0.7s ease-out forwards;
+  }
+
+  /* Animations */
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes bounceIn {
+    0% { transform: scale(0); }
+    50% { transform: scale(1.2); }
+    100% { transform: scale(1); }
+  }
+  @keyframes pulse {
+    0%,100% { transform: scale(1); }
+    50% { transform: scale(1.04); }
+  }
+  @keyframes idle {
+    0%,100% { transform: translateY(0); }
+    50% { transform: translateY(-3px); }
+  }
+  @keyframes hop {
+    0% { transform: translateY(0) scale(1); }
+    50% { transform: translateY(-8px) scale(1.1); }
+    100% { transform: translateY(0) scale(1); }
+  }
+  @keyframes itemBob {
+    0%,100% { transform: translateY(0) scale(1); }
+    50% { transform: translateY(-4px) scale(1.08); }
+  }
+  @keyframes celebratePop {
+    0% { transform: scale(0); opacity: 0; }
+    40% { transform: scale(1.3); opacity: 1; }
+    100% { transform: scale(1); opacity: 0; }
+  }
+  @keyframes floatDeco {
+    0%,100% { transform: translateY(0) rotate(0deg); }
+    50% { transform: translateY(-12px) rotate(5deg); }
+  }
+  @keyframes particleFly {
+    0% { opacity: 1; transform: translate(0,0) scale(1); }
+    100% { opacity: 0; transform: translate(var(--px), var(--py)) scale(0.3); }
+  }
+  @keyframes confetti {
+    0% { opacity: 1; transform: translate(0,0) scale(1) rotate(0deg); }
+    100% { opacity: 0; transform: translate(var(--cx), var(--cy)) scale(0.4) rotate(360deg); }
+  }
+</style>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#ff6b9d">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+</head>
+<body class="bg0">
+
+<!-- Floating Decorations -->
+<div class="deco" style="font-size:2.5rem;top:8%;left:10%;animation-delay:0s">🌸</div>
+<div class="deco" style="font-size:2rem;top:15%;right:12%;animation-delay:1s">☁️</div>
+<div class="deco" style="font-size:1.8rem;top:75%;left:8%;animation-delay:0.5s">🌼</div>
+<div class="deco" style="font-size:2.2rem;top:60%;right:6%;animation-delay:2s">🦋</div>
+<div class="deco" style="font-size:1.6rem;top:40%;left:5%;animation-delay:1.5s">💫</div>
+<div class="deco" style="font-size:2rem;top:85%;right:15%;animation-delay:0.8s">🌺</div>
+
+<!-- START SCREEN -->
+<div id="startScreen">
+  <div class="bunny">🐰</div>
+  <h1>Celine's Garden</h1>
+  <p>Help the bunny collect the stars! 🌟</p>
+  <button id="startBtn" onclick="startGame()">▶ Play!</button>
+</div>
+
+<!-- GAME SCREEN -->
+<div id="gameScreen">
+  <div class="score-bar">
+    <span class="star">⭐</span>
+    <span class="num" id="scoreNum">0</span>
+  </div>
+  <div class="grid-wrap" id="grid"></div>
+  <div class="controls">
+    <div class="ctrl-spacer"></div>
+    <div class="ctrl-btn" data-dir="up" ontouchstart="onBtn(event,'up')" ontouchend="offBtn(event)" onmousedown="onBtn(event,'up')" onmouseup="offBtn(event)">▲</div>
+    <div class="ctrl-spacer"></div>
+    <div class="ctrl-btn" data-dir="left" ontouchstart="onBtn(event,'left')" ontouchend="offBtn(event)" onmousedown="onBtn(event,'left')" onmouseup="offBtn(event)">◀</div>
+    <div class="ctrl-btn" data-dir="down" ontouchstart="onBtn(event,'down')" ontouchend="offBtn(event)" onmousedown="onBtn(event,'down')" onmouseup="offBtn(event)">▼</div>
+    <div class="ctrl-btn" data-dir="right" ontouchstart="onBtn(event,'right')" ontouchend="offBtn(event)" onmousedown="onBtn(event,'right')" onmouseup="offBtn(event)">▶</div>
+  </div>
+</div>
+
+<div id="celebrationLayer"></div>
+<div id="particleLayer" style="position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:50"></div>
+
+<script>
+const GRID = 6;
+const ITEMS_COUNT = 3;
+const EMOJIS = ["⭐","🍎","🌸","🦋","🍓","🌈","🍪","💎"];
+const CELEBRATE = ["🎉","🥳","✨","💖","🌟","🎈","🎊","💫"];
+const TILE_COLORS = ["#e8f5e9","#e3f2fd","#fce4ec","#fff3e0","#f3e5f5","#e0f7fa","#fff8e1"];
+const BG_COUNT = 6;
+
+let player = {x:3,y:3};
+let collectibles = [];
+let score = 0;
+let bgIdx = 0;
+let audioCtx = null;
+let moving = false;
+
+function ensureAudio() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+}
+
+function playSound(type) {
+  try {
+    ensureAudio();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    const t = audioCtx.currentTime;
+    if (type === 'collect') {
+      osc.type='sine';
+      osc.frequency.setValueAtTime(523,t);
+      osc.frequency.setValueAtTime(659,t+0.08);
+      osc.frequency.setValueAtTime(784,t+0.16);
+      gain.gain.setValueAtTime(0.3,t);
+      gain.gain.exponentialRampToValueAtTime(0.01,t+0.4);
+      osc.start(t); osc.stop(t+0.4);
+    } else if (type === 'celebrate') {
+      osc.type='sine';
+      osc.frequency.setValueAtTime(523,t);
+      osc.frequency.setValueAtTime(659,t+0.1);
+      osc.frequency.setValueAtTime(784,t+0.2);
+      osc.frequency.setValueAtTime(1047,t+0.3);
+      gain.gain.setValueAtTime(0.3,t);
+      gain.gain.exponentialRampToValueAtTime(0.01,t+0.6);
+      osc.start(t); osc.stop(t+0.6);
+    } else if (type === 'move') {
+      osc.type='sine';
+      osc.frequency.setValueAtTime(440,t);
+      gain.gain.setValueAtTime(0.08,t);
+      gain.gain.exponentialRampToValueAtTime(0.01,t+0.05);
+      osc.start(t); osc.stop(t+0.05);
+    }
+  } catch(e){}
+}
+
+function randPos(exclude) {
+  let p;
+  do {
+    p = {x: Math.floor(Math.random()*GRID), y: Math.floor(Math.random()*GRID)};
+  } while(exclude.some(e=>e.x===p.x&&e.y===p.y));
+  return p;
+}
+
+function spawnItems() {
+  collectibles = [];
+  const occ = [{...player}];
+  for (let i=0;i<ITEMS_COUNT;i++){
+    const p = randPos(occ);
+    occ.push(p);
+    collectibles.push({...p, emoji: EMOJIS[Math.floor(Math.random()*EMOJIS.length)], id: Date.now()+i});
+  }
+}
+
+function getCellSize() {
+  const maxW = window.innerWidth - 30;
+  const maxH = window.innerHeight * 0.52;
+  return Math.floor(Math.min(maxW / GRID, maxH / GRID)) - 4;
+}
+
+function renderGrid() {
+  const grid = document.getElementById('grid');
+  const cs = getCellSize();
+  grid.style.gridTemplateColumns = `repeat(${GRID}, ${cs}px)`;
+  grid.style.gridTemplateRows = `repeat(${GRID}, ${cs}px)`;
+  grid.innerHTML = '';
+
+  const emojiSize = Math.max(cs * 0.6, 20) + 'px';
+  const playerSize = Math.max(cs * 0.75, 26) + 'px';
+
+  for (let y=0;y<GRID;y++){
+    for (let x=0;x<GRID;x++){
+      const cell = document.createElement('div');
+      cell.className = 'cell';
+      cell.style.background = TILE_COLORS[(x+y*3) % TILE_COLORS.length];
+      cell.style.width = cs+'px'; cell.style.height = cs+'px';
+
+      const isPlayer = player.x===x && player.y===y;
+      const item = collectibles.find(c=>c.x===x&&c.y===y);
+
+      if (isPlayer) {
+        cell.style.boxShadow = 'inset 0 0 0 3px rgba(255,107,157,0.4)';
+        const sp = document.createElement('span');
+        sp.className = 'player';
+        sp.textContent = '🐰';
+        sp.style.fontSize = playerSize;
+        sp.id = 'bunnySprite';
+        cell.appendChild(sp);
+      } else if (item) {
+        const sp = document.createElement('span');
+        sp.className = 'item';
+        sp.textContent = item.emoji;
+        sp.style.fontSize = emojiSize;
+        cell.appendChild(sp);
+      }
+      grid.appendChild(cell);
+    }
+  }
+  document.getElementById('scoreNum').textContent = score;
+}
+
+function showParticles(x, y, emoji) {
+  const grid = document.getElementById('grid');
+  const rect = grid.getBoundingClientRect();
+  const cs = getCellSize();
+  const cx = rect.left + (x+0.5)*(cs+2) + 5;
+  const cy = rect.top + (y+0.5)*(cs+2) + 5;
+  const layer = document.getElementById('particleLayer');
+
+  for (let i=0;i<6;i++){
+    const el = document.createElement('div');
+    el.className = 'particle';
+    el.textContent = i===0 ? emoji : CELEBRATE[Math.floor(Math.random()*CELEBRATE.length)];
+    const angle = (360/6)*i * Math.PI/180;
+    const dist = 30 + Math.random()*30;
+    el.style.left = cx+'px'; el.style.top = cy+'px';
+    el.style.setProperty('--px', Math.cos(angle)*dist+'px');
+    el.style.setProperty('--py', Math.sin(angle)*dist+'px');
+    layer.appendChild(el);
+    setTimeout(()=>el.remove(), 750);
+  }
+}
+
+function showCelebration() {
+  const layer = document.getElementById('celebrationLayer');
+  layer.innerHTML = '';
+  const wrap = document.createElement('div');
+  wrap.className = 'celebration';
+  const yay = document.createElement('div');
+  yay.className = 'yay';
+  yay.textContent = '🎉 YAY! 🎉';
+  wrap.appendChild(yay);
+
+  for (let i=0;i<10;i++){
+    const c = document.createElement('div');
+    c.className = 'confetti-piece';
+    c.textContent = CELEBRATE[i%CELEBRATE.length];
+    const a = (360/10)*i * Math.PI/180;
+    const d = 80+Math.random()*120;
+    c.style.setProperty('--cx', Math.cos(a)*d+'px');
+    c.style.setProperty('--cy', Math.sin(a)*d+'px');
+    c.style.animationDelay = (i*0.05)+'s';
+    wrap.appendChild(c);
+  }
+  layer.appendChild(wrap);
+  setTimeout(()=>{layer.innerHTML='';}, 1300);
+}
+
+function move(dir) {
+  if (moving) return;
+  moving = true;
+  setTimeout(()=>moving=false, 120);
+
+  let {x,y} = player;
+  if (dir==='up') y = Math.max(0,y-1);
+  if (dir==='down') y = Math.min(GRID-1,y+1);
+  if (dir==='left') x = Math.max(0,x-1);
+  if (dir==='right') x = Math.min(GRID-1,x+1);
+
+  if (x===player.x && y===player.y) { moving=false; return; }
+
+  player = {x,y};
+  playSound('move');
+  renderGrid();
+
+  // Hop animation
+  const bunny = document.getElementById('bunnySprite');
+  if (bunny) { bunny.classList.add('hop'); setTimeout(()=>bunny.classList.remove('hop'),160); }
+
+  // Check collection
+  const idx = collectibles.findIndex(c=>c.x===x&&c.y===y);
+  if (idx !== -1) {
+    const item = collectibles[idx];
+    playSound('collect');
+    showParticles(x, y, item.emoji);
+    score++;
+    collectibles.splice(idx, 1);
+
+    if (collectibles.length === 0) {
+      playSound('celebrate');
+      showCelebration();
+      bgIdx = (bgIdx+1) % BG_COUNT;
+      document.body.className = 'bg'+bgIdx;
+      setTimeout(()=>{
+        spawnItems();
+        renderGrid();
+      }, 1200);
+    }
+    renderGrid();
+  }
+}
+
+function onBtn(e, dir) {
+  e.preventDefault();
+  e.currentTarget.classList.add('pressed');
+  move(dir);
+}
+function offBtn(e) {
+  e.preventDefault();
+  e.currentTarget.classList.remove('pressed');
+}
+
+// Keyboard support too
+document.addEventListener('keydown', (e)=>{
+  const map = {ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',s:'down',a:'left',d:'right'};
+  if (map[e.key]) { e.preventDefault(); move(map[e.key]); }
+});
+
+// Swipe support
+let touchStartX=0, touchStartY=0;
+document.addEventListener('touchstart',(e)=>{
+  const t = e.touches[0];
+  touchStartX=t.clientX; touchStartY=t.clientY;
+},{passive:true});
+document.addEventListener('touchend',(e)=>{
+  // Only handle swipes on the grid area
+  const t = e.changedTouches[0];
+  const dx = t.clientX-touchStartX;
+  const dy = t.clientY-touchStartY;
+  const minSwipe = 30;
+  if (Math.abs(dx)<minSwipe && Math.abs(dy)<minSwipe) return;
+  if (Math.abs(dx)>Math.abs(dy)) {
+    move(dx>0?'right':'left');
+  } else {
+    move(dy>0?'down':'up');
+  }
+},{passive:true});
+
+function startGame() {
+  ensureAudio();
+  document.getElementById('startScreen').style.display = 'none';
+  document.getElementById('gameScreen').style.display = 'flex';
+  player = {x: Math.floor(GRID/2), y: Math.floor(GRID/2)};
+  score = 0;
+  spawnItems();
+  renderGrid();
+}
+
+// Handle resize
+window.addEventListener('resize', ()=>{
+  if (document.getElementById('gameScreen').style.display==='flex') renderGrid();
+});
+</script>
+<script>
+  // PWA: offline cache + standalone install support
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(()=>{});
+    });
+  }
+</script>
+</body>
+</html>
